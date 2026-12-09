@@ -1,0 +1,26 @@
+server:
+  address: ${APP_ADDRESS:127.0.0.1}
+  port: ${APP_PORT:8080}
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+
+spring:
+  config:
+    import: "optional:file:./.env[.properties]"
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:55432/secure_api}
+    username: ${DB_USER:secure_api}
+    password: ${DB_PASSWORD}
+  sql:
+    init:
+      mode: always
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+    mapper:
+      allow-coercion-of-scalars: false
+
+app:
+  jwt-secret: ${JWT_SECRET}

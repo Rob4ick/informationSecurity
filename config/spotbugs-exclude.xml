@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FindBugsFilter>
+    <!-- FindSecBugs inventories the intentionally exposed API routes. -->
+    <Match>
+        <Class name="lab.infosec.secureapi.ApiController"/>
+        <Bug pattern="SPRING_ENDPOINT"/>
+    </Match>
+</FindBugsFilter>
