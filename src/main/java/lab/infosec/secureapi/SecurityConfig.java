@@ -37,7 +37,7 @@ class SecurityConfig {
     static final String AUDIENCE = "profiles-api";
 
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http) {
         return http
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 // These JSON endpoints neither read nor set authentication cookies.
