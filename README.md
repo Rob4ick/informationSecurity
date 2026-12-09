@@ -103,67 +103,9 @@ API возвращает `400` при некорректном JSON, данны�
 
 Команда `mvn -B -ntp verify` собирает проект и запускает SpotBugs Maven Plugin 4.10.5.0 с FindSecBugs 1.14.0. Отчёт сохраняется в `target/reports/spotbugs.html`. Локальная проверка завершилась успешно с нулём предупреждений после применения [фильтра](config/spotbugs-exclude.xml). Он исключает информационную отметку `SPRING_ENDPOINT` только для `ApiController`.
 
-Для CI сохраните конфигурацию ниже как `.github/workflows/ci.yml` в корне репозитория. Она запускает проверки при каждом `push`, `pull_request` и вручную. Задания завершаются ошибкой при срабатывании настроенных порогов. Шаги загрузки сохраняют сформированные отчёты и при ошибке проверки.
+Конфигурация [`.github/workflows/ci.yml`](.github/workflows/ci.yml) запускается при каждом `push`, `pull_request` и вручную. SpotBugs и OWASP Dependency-Check выполняются отдельными шагами на одном runner с общим кэшем Maven. Это уменьшает повторные загрузки из Maven Central.
 
-<details>
-<summary>Содержимое .github/workflows/ci.yml</summary>
-
-```yaml
-name: Java security checks
-
-on:
-  push:
-  pull_request:
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-jobs:
-  sast:
-    name: SAST (SpotBugs)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
-      - run: mvn -B -ntp verify
-      - name: Upload SpotBugs report
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: sast-spotbugs
-          path: target/reports/spotbugs.html
-
-  sca:
-    name: SCA (OWASP Dependency-Check)
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
-      - run: mvn -B -ntp -Psca dependency-check:check
-      - name: Upload Dependency-Check reports
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: sca-dependency-check
-          path: target/reports/dependency-check-report.*
-```
-
-</details>
+Maven использует до двух потоков загрузки. На временные ответы вроде HTTP 429 он делает до двух повторных попыток, учитывая `Retry-After` сервера и используя начальную задержку 15 секунд при отсутствии заголовка. Если любой сканер завершится ошибкой, запуск CI будет отмечен как неуспешный. Сформированные отчёты сохраняются и при ошибке проверки. [Настройки Maven Resolver](https://maven.apache.org/resolver-archives/resolver-1.9.23/configuration.html), [лимиты Maven Central](https://central.sonatype.org/faq/429-error/).
 
 ## SCA
 
@@ -183,9 +125,9 @@ mvn -B -ntp -Psca dependency-check:check
 | --- | --- |
 | Ссылка на публичный репозиторий с кодом | [Rob4ick/informationSecurity](https://github.com/Rob4ick/informationSecurity) — адрес локального `origin`. Для сдачи проверьте, что репозиторий открывается без авторизации. |
 | Описание проекта, API и мер защиты | Этот `README.md`. |
-| Скриншот SAST из Actions | После запуска добавьте скриншот задания **SAST (SpotBugs)** и отчёта из артефакта `sast-spotbugs`. |
-| Скриншот SCA из Actions | После запуска добавьте скриншот задания **SCA (OWASP Dependency-Check)** и отчёта из артефакта `sca-dependency-check`. |
-| Ссылка на последний успешный pipeline | Добавьте адрес конкретного запуска, в котором успешно завершились оба задания. |
+| Скриншот SAST из Actions | После запуска добавьте скриншот шага **SAST (SpotBugs)** и отчёта из артефакта `sast-spotbugs`. |
+| Скриншот SCA из Actions | После запуска добавьте скриншот шага **SCA (OWASP Dependency-Check)** и отчёта из артефакта `sca-dependency-check`. |
+| Ссылка на последний успешный pipeline | Добавьте адрес конкретного запуска, в котором успешно завершились оба сканера. |
 
 Скриншоты можно сохранить как `docs/evidence/sast-actions.png` и `docs/evidence/sca-actions.png` и вставить в README. Для отчёта используйте результаты проверок своего репозитория.
 
